@@ -25,7 +25,8 @@ export async function cleanOCRText(rawText: string): Promise<string> {
             OCR Text:
             ${cleaned}`,
         });
-        return text;
+        // Fall back to the regex-cleaned text if the model returns nothing usable.
+        return text && text.trim().length > 0 ? text : cleaned;
     } catch (e) {
         console.warn("OCR cleaning failed", e);
         return cleaned;

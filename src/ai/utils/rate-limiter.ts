@@ -26,8 +26,9 @@ class RateLimiter {
   /** Read current config from admin settings (falls back to constructor defaults) */
   private getConfig(): { windowMs: number; maxRequests: number } {
     try {
-      const maxRequests = getSettingNumber('rate_limit_max', this.defaultMaxRequests);
-      const windowMinutes = getSettingNumber('rate_limit_window_minutes', this.defaultWindowMs / 60000);
+      // Clamp to sane minimums so a bad admin setting can't disable or zero-out limiting.
+      const maxRequests = Math.max(1, getSettingNumber('rate_limit_max', this.defaultMaxRequests));
+      const windowMinutes = Math.max(1, getSettingNumber('rate_limit_window_minutes', this.defaultWindowMs / 60000));
       return { windowMs: windowMinutes * 60 * 1000, maxRequests };
     } catch {
       // Settings DB may not be available yet during startup

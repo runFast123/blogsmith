@@ -38,13 +38,28 @@ async function getClientIp(): Promise<string> {
     || 'unknown';
 }
 
+/**
+ * Rate-limit key: prefer the authenticated user id so each account gets its own
+ * budget. Falls back to client IP for unauthenticated requests (avoids every
+ * header-less client sharing a single global "unknown" bucket).
+ */
+async function getRateLimitKey(): Promise<string> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get('auth-token')?.value;
+  if (token) {
+    const auth = await verifyToken(token);
+    if (auth) return `user:${auth.userId}`;
+  }
+  return `ip:${await getClientIp()}`;
+}
+
 export async function getAvailableModelsAction() {
   return AVAILABLE_MODELS;
 }
 
 export async function getRateLimitStatus() {
-  const ip = await getClientIp();
-  const status = generationLimiter.peek(ip);
+  const key = await getRateLimitKey();
+  const status = generationLimiter.peek(key);
   return {
     remaining: status.remaining,
     limit: generationLimiter.limit,
@@ -72,8 +87,17 @@ async function withRetry<T>(fn: () => Promise<T>, retries = MAX_RETRIES, attempt
 
       const errorMessage = error instanceof Error ? error.message : String(error);
 
-      // Don't retry on 404 (model not found) — go to fallback instead
-      if (errorMessage.includes('404') || errorMessage.includes('not found')) {
+      // Don't retry deterministic failures — go straight to the fallback model
+      // instead of burning ~9s of backoff on an error that won't fix itself.
+      if (
+        errorMessage.includes('404') ||
+        errorMessage.includes('not found') ||
+        errorMessage.includes('Schema validation') ||
+        errorMessage.includes('returned null') ||
+        errorMessage.includes('API key') ||
+        errorMessage.includes('401') ||
+        errorMessage.includes('403')
+      ) {
         throw error;
       }
 
@@ -138,8 +162,8 @@ export async function getPromptsFromText(
   }
 
   // Rate limit check
-  const ip = await getClientIp();
-  const rateCheck = generationLimiter.check(ip);
+  const key = await getRateLimitKey();
+  const rateCheck = generationLimiter.check(key);
   if (!rateCheck.allowed) {
     const resetMin = Math.ceil(rateCheck.resetIn / 60000);
     return {
@@ -232,8 +256,8 @@ export async function getAnalysisFromImage(
   }
 
   // Rate limit check
-  const ip = await getClientIp();
-  const rateCheck = generationLimiter.check(ip);
+  const key = await getRateLimitKey();
+  const rateCheck = generationLimiter.check(key);
   if (!rateCheck.allowed) {
     const resetMin = Math.ceil(rateCheck.resetIn / 60000);
     return {

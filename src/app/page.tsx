@@ -294,6 +294,7 @@ export default function BlogsmithPage() {
   const [generationStage, setGenerationStage] = useState<GenerationStage>('analyzing');
   const [elapsedTime, setElapsedTime] = useState(0);
   const elapsedTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stageTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const handleTextSubmitRef = useRef<any>(null);
 
   // ─── RATE LIMIT ────────────────────────────────────────────────
@@ -335,6 +336,14 @@ export default function BlogsmithPage() {
     return () => { if (autoDetectTimerRef.current) clearTimeout(autoDetectTimerRef.current); };
   }, [watchedContent]);
 
+  // Clear generation timers on unmount (e.g. navigating away mid-generation)
+  useEffect(() => {
+    return () => {
+      if (elapsedTimerRef.current) clearInterval(elapsedTimerRef.current);
+      stageTimersRef.current.forEach(clearTimeout);
+    };
+  }, []);
+
   if (!mounted) return null;
 
   const handleApiError = (message: string, errorType?: string) => {
@@ -349,6 +358,7 @@ export default function BlogsmithPage() {
   };
 
   const handleTextSubmit = async (values: z.infer<typeof textFormSchema>) => {
+    if (loading) return; // prevent overlapping submissions (quick-fix / refine / Ctrl+Enter)
     setLoading(true);
     setResult(null);
     setGenerationTime(null);
@@ -364,7 +374,7 @@ export default function BlogsmithPage() {
     }, 200);
 
     // Simulate progressive stages based on time
-    const stageTimers = [
+    stageTimersRef.current = [
       setTimeout(() => setGenerationStage('generating_components'), 2000),
       setTimeout(() => setGenerationStage('formatting'), 6000),
       setTimeout(() => setGenerationStage('scoring'), 10000),
@@ -386,7 +396,7 @@ export default function BlogsmithPage() {
       );
 
       // Clear stage timers
-      stageTimers.forEach(clearTimeout);
+      stageTimersRef.current.forEach(clearTimeout);
       if (elapsedTimerRef.current) clearInterval(elapsedTimerRef.current);
       setGenerationStage('complete');
 
@@ -414,7 +424,7 @@ export default function BlogsmithPage() {
         handleApiError(response.error, response.errorType);
       }
     } catch (e) {
-      stageTimers.forEach(clearTimeout);
+      stageTimersRef.current.forEach(clearTimeout);
       if (elapsedTimerRef.current) clearInterval(elapsedTimerRef.current);
       handleApiError("Something went wrong. Please try again.");
     } finally {

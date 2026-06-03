@@ -4,7 +4,11 @@ import db from './db';
 
 const AUTH_SECRET = process.env.AUTH_SECRET;
 if (!AUTH_SECRET) {
-  console.error('CRITICAL: AUTH_SECRET environment variable is not set. Using insecure default. Set AUTH_SECRET in .env.local for production.');
+  if (process.env.NODE_ENV === 'production') {
+    // Never run production with a known, hardcoded secret — tokens would be forgeable.
+    throw new Error('AUTH_SECRET environment variable must be set in production.');
+  }
+  console.error('CRITICAL: AUTH_SECRET is not set. Using an insecure development-only default — set AUTH_SECRET in .env.local.');
 }
 const secret = new TextEncoder().encode(AUTH_SECRET || 'blogsmith-default-secret-change-in-production');
 
@@ -52,6 +56,34 @@ export async function verifyToken(
   } catch {
     return null;
   }
+}
+
+/**
+ * Verify a token AND re-check the user's live role/status from the DB.
+ * Returns null if the token is invalid, the user no longer exists, or is blocked.
+ * Use this in API routes so block/demote take effect immediately rather than
+ * only after the (7-day) token expires.
+ */
+export async function getVerifiedUser(
+  token: string | undefined
+): Promise<{ userId: number; email: string; role: string; status: string } | null> {
+  if (!token) return null;
+  const payload = await verifyToken(token);
+  if (!payload) return null;
+  const row = db
+    .prepare('SELECT role, status FROM users WHERE id = ?')
+    .get(payload.userId) as { role: string; status: string } | undefined;
+  if (!row || row.status === 'blocked') return null;
+  return { userId: payload.userId, email: payload.email, role: row.role, status: row.status };
+}
+
+/** Like getVerifiedUser, but also requires the live role to be 'admin'. */
+export async function requireAdmin(
+  token: string | undefined
+): Promise<{ userId: number; email: string; role: string; status: string } | null> {
+  const user = await getVerifiedUser(token);
+  if (!user || user.role !== 'admin') return null;
+  return user;
 }
 
 export async function getSession(cookies: any): Promise<User | null> {

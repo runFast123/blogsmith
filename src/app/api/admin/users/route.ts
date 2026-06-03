@@ -1,19 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
-import { verifyToken, hashPassword, logActivity } from '@/lib/auth';
+import { requireAdmin, hashPassword, logActivity } from '@/lib/auth';
+import { getSettingNumber } from '@/lib/settings';
 
 export async function GET(request: NextRequest) {
   try {
-    const token = request.cookies.get('auth-token')?.value;
-    if (!token) {
-      return NextResponse.json(
-        { error: 'Not authenticated' },
-        { status: 401 }
-      );
-    }
-
-    const auth = await verifyToken(token);
-    if (!auth || auth.role !== 'admin') {
+    const auth = await requireAdmin(request.cookies.get('auth-token')?.value);
+    if (!auth) {
       return NextResponse.json(
         { error: 'Admin access required' },
         { status: 403 }
@@ -55,16 +48,8 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const token = request.cookies.get('auth-token')?.value;
-    if (!token) {
-      return NextResponse.json(
-        { error: 'Not authenticated' },
-        { status: 401 }
-      );
-    }
-
-    const auth = await verifyToken(token);
-    if (!auth || auth.role !== 'admin') {
+    const auth = await requireAdmin(request.cookies.get('auth-token')?.value);
+    if (!auth) {
       return NextResponse.json(
         { error: 'Admin access required' },
         { status: 403 }
@@ -95,9 +80,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (password.length < 6) {
+    const minPwdLen = getSettingNumber('min_password_length', 6);
+    if (password.length < minPwdLen) {
       return NextResponse.json(
-        { error: 'Password must be at least 6 characters' },
+        { error: `Password must be at least ${minPwdLen} characters` },
         { status: 400 }
       );
     }

@@ -254,7 +254,7 @@ export class PromptGenerator {
         imageType: context.imageType
       });
 
-      const quality = qualityScorer.scorePrompt(enhancedComponents, formatted.prompt);
+      const quality = qualityScorer.scorePrompt(enhancedComponents, formatted.prompt, platform);
 
       if (process.env.NODE_ENV === 'development') {
         console.log('QUALITY_DEBUG', {
@@ -341,7 +341,8 @@ export class PromptGenerator {
     // Get overall quality assessment (use Midjourney as reference)
     const midjourneyQuality = qualityScorer.scorePrompt(
       enhancedComponents,
-      formattedPrompts['midjourney'].prompt
+      formattedPrompts['midjourney'].prompt,
+      'midjourney'
     );
 
     // Generate Master Prompt

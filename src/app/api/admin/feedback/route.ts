@@ -1,13 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
-import { verifyToken } from '@/lib/auth';
+import { requireAdmin as requireAdminUser } from '@/lib/auth';
 
-async function requireAdmin(request: NextRequest) {
-  const token = request.cookies.get('auth-token')?.value;
-  if (!token) return null;
-  const auth = await verifyToken(token);
-  if (!auth || auth.role !== 'admin') return null;
-  return auth;
+function requireAdmin(request: NextRequest) {
+  return requireAdminUser(request.cookies.get('auth-token')?.value);
 }
 
 export async function GET(request: NextRequest) {
@@ -93,6 +89,12 @@ export async function PATCH(request: NextRequest) {
     }
 
     if (admin_note !== undefined) {
+      if (typeof admin_note !== 'string' || admin_note.length > 5000) {
+        return NextResponse.json(
+          { error: 'admin_note must be a string of at most 5000 characters' },
+          { status: 400 }
+        );
+      }
       updates.push('admin_note = ?');
       params.push(admin_note);
     }

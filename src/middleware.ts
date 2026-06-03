@@ -3,8 +3,12 @@ import { jwtVerify } from 'jose';
 
 const AUTH_SECRET = process.env.AUTH_SECRET;
 if (!AUTH_SECRET) {
-  console.error('CRITICAL: AUTH_SECRET environment variable is not set.');
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('AUTH_SECRET environment variable must be set in production.');
+  }
+  console.error('CRITICAL: AUTH_SECRET is not set. Using an insecure development-only default.');
 }
+// Must match the fallback in src/lib/auth.ts so dev tokens verify across both.
 const secret = new TextEncoder().encode(AUTH_SECRET || 'blogsmith-default-secret-change-in-production');
 
 const publicPaths = ['/login', '/register'];

@@ -1,14 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import db from '@/lib/db';
-import { verifyToken, hashPassword, logActivity } from '@/lib/auth';
+import { requireAdmin as requireAdminUser, hashPassword, logActivity } from '@/lib/auth';
 
-async function requireAdmin(request: NextRequest) {
-  const token = request.cookies.get('auth-token')?.value;
-  if (!token) return null;
-  const auth = await verifyToken(token);
-  if (!auth || auth.role !== 'admin') return null;
-  return auth;
+function requireAdmin(request: NextRequest) {
+  return requireAdminUser(request.cookies.get('auth-token')?.value);
 }
 
 export async function PATCH(

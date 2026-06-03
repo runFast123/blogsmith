@@ -1,19 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/db';
-import { verifyToken } from '@/lib/auth';
+import { requireAdmin } from '@/lib/auth';
 
 export async function GET(request: NextRequest) {
   try {
-    const token = request.cookies.get('auth-token')?.value;
-    if (!token) {
-      return NextResponse.json(
-        { error: 'Not authenticated' },
-        { status: 401 }
-      );
-    }
-
-    const auth = await verifyToken(token);
-    if (!auth || auth.role !== 'admin') {
+    const auth = await requireAdmin(request.cookies.get('auth-token')?.value);
+    if (!auth) {
       return NextResponse.json(
         { error: 'Admin access required' },
         { status: 403 }
