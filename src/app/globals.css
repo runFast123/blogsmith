@@ -1,0 +1,138 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 40 75% 98%;
+    --foreground: 21 18% 25%;
+    --card: 36 47% 95%;
+    --card-foreground: 21 18% 25%;
+    --popover: 36 47% 95%;
+    --popover-foreground: 21 18% 25%;
+    --primary: 33 90% 37%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 34 64% 73%;
+    --secondary-foreground: 33 5% 32%;
+    --muted: 39 46% 90%;
+    --muted-foreground: 25 5% 45%;
+    --accent: 33 75% 84%;
+    --accent-foreground: 33 5% 32%;
+    --destructive: 0 70% 35%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 40 44% 82%;
+    --input: 40 44% 82%;
+    --ring: 33 90% 37%;
+    --chart-1: 33 90% 37%;
+    --chart-2: 25 5% 45%;
+    --chart-3: 38 92% 33%;
+    --chart-4: 25 5% 45%;
+    --chart-5: 42 96% 40%;
+    --radius: 0.3rem;
+  }
+  .dark {
+    --background: 24 10% 10%;
+    --foreground: 60 5% 96%;
+    --card: 12 5% 15%;
+    --card-foreground: 60 5% 96%;
+    --popover: 12 5% 15%;
+    --popover-foreground: 60 5% 96%;
+    --primary: 25 95% 53%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 33 5% 32%;
+    --secondary-foreground: 20 6% 90%;
+    --muted: 12 5% 15%;
+    --muted-foreground: 30 5% 64%;
+    --accent: 199 46% 22%;
+    --accent-foreground: 20 6% 90%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 30 7% 25%;
+    --input: 30 7% 25%;
+    --ring: 25 95% 53%;
+    --chart-1: 25 95% 53%;
+    --chart-2: 199 89% 48%;
+    --chart-3: 48 96% 47%;
+    --chart-4: 30 5% 64%;
+    --chart-5: 25 5% 45%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+@layer utilities {
+  .text-gradient {
+    @apply bg-clip-text text-transparent bg-gradient-to-r;
+  }
+  .glass {
+    @apply bg-white/80 dark:bg-stone-900/80 backdrop-blur-xl;
+  }
+}
+
+/* Subtle dot grid for hero area */
+.bg-dot-grid {
+  background-image: radial-gradient(circle, hsl(var(--border) / 0.5) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Pulse glow for loading spinner */
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 20px hsl(var(--primary) / 0.15); }
+  50% { box-shadow: 0 0 40px hsl(var(--primary) / 0.3); }
+}
+.pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+/* Card hover lift */
+.card-hover {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px hsl(var(--primary) / 0.08);
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.3);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.5);
+}
+
+/* Selection color */
+::selection {
+  background: hsl(var(--primary) / 0.15);
+  color: hsl(var(--foreground));
+}
+
+/* Focus visible */
+:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+  border-radius: var(--radius);
+}
+
+/* Smooth transitions on theme change */
+body {
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
